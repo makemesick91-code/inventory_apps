@@ -2,6 +2,8 @@
 namespace App\Http\Controllers;
 use App\Models\StokKeluar;
 use App\Models\Barang;
+use App\Models\Cabang;
+use App\Models\RuangDental;
 use App\Models\MutasiStok;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
@@ -11,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 class StokKeluarController extends Controller {
     public function index(Request $request): View {
-        $query = StokKeluar::with(['barang', 'user']);
+        $query = StokKeluar::with(['barang.ruangDental.cabang', 'user']);
         if ($request->search) {
             $query->whereHas('barang', fn($q) => $q->where('nama', 'like', '%'.$request->search.'%'))
                   ->orWhere('nomor_transaksi', 'like', '%'.$request->search.'%');
@@ -19,19 +21,23 @@ class StokKeluarController extends Controller {
         if ($request->dari) $query->whereDate('tanggal', '>=', $request->dari);
         if ($request->sampai) $query->whereDate('tanggal', '<=', $request->sampai);
         if ($request->barang_id) $query->where('barang_id', $request->barang_id);
+        if ($request->ruang_dental_id) {
+            $query->whereHas('barang', fn($q) => $q->where('ruang_dental_id', $request->ruang_dental_id));
+        } elseif ($request->cabang_id) {
+            $query->whereHas('barang.ruangDental', fn($q) => $q->where('cabang_id', $request->cabang_id));
+        }
 
         $queryTotal = clone $query;
         $allData = $queryTotal->get();
         $totalJumlah = $allData->sum('jumlah');
-        // Nilai keluar = jumlah * harga_beli barang
         $totalNilai = $allData->sum(fn($item) => $item->jumlah * ($item->barang?->harga_beli ?? 0));
 
         $stokKeluar = $query->latest()->paginate(15)->withQueryString();
-        // Hanya tampilkan barang yang masih ada stok pada dropdown form
         $barang = Barang::where('is_active', true)->where('stok', '>', 0)->orderBy('nama')->get();
-        // Semua barang untuk filter tabel
         $barangFilter = Barang::where('is_active', true)->orderBy('nama')->get(['id', 'nama']);
-        return view('stok-keluar.index', compact('stokKeluar', 'barang', 'barangFilter', 'totalJumlah', 'totalNilai'));
+        $cabang = Cabang::where('is_active', true)->orderBy('nama')->get();
+        $ruangDental = RuangDental::with('cabang')->where('is_active', true)->orderBy('nama')->get();
+        return view('stok-keluar.index', compact('stokKeluar', 'barang', 'barangFilter', 'cabang', 'ruangDental', 'totalJumlah', 'totalNilai'));
     }
 
     public function store(Request $request): RedirectResponse {
@@ -73,5 +79,29 @@ class StokKeluarController extends Controller {
         });
 
         return redirect()->back()->with('success', 'Stok keluar berhasil dicatat.');
+    }
+
+    public function destroy(StokKeluar $stokKeluar): RedirectResponse {
+        DB::transaction(function() use ($stokKeluar) {
+            $barang = $stokKeluar->barang;
+            $stokLama = $barang->stok;
+            $stokBaru = $stokLama + $stokKeluar->jumlah;
+            $barang->update(['stok' => $stokBaru]);
+
+            MutasiStok::create([
+                'barang_id' => $barang->id,
+                'user_id' => auth()->id(),
+                'tipe' => 'adjustment',
+                'jumlah' => $stokKeluar->jumlah,
+                'stok_sebelum' => $stokLama,
+                'stok_sesudah' => $stokBaru,
+                'keterangan' => 'Pembatalan stok keluar: ' . $stokKeluar->nomor_transaksi,
+            ]);
+
+            ActivityLog::catat('Batal Stok Keluar', $barang, ['stok' => $stokLama], ['stok' => $stokBaru]);
+            $stokKeluar->delete();
+        });
+
+        return redirect()->back()->with('success', 'Stok keluar berhasil dibatalkan.');
     }
 }

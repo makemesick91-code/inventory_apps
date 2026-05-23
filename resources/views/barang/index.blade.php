@@ -90,6 +90,7 @@
                         <th width="50">Foto</th>
                         <th>Kode / Nama</th>
                         <th>Kategori</th>
+                        <th>Lokasi</th>
                         <th>Stok</th>
                         <th>Harga Beli</th>
                         <th>Kadaluarsa</th>
@@ -117,6 +118,14 @@
                             <span class="badge" style="background:#e8f5ee;color:#1e6b3e">
                                 {{ $b->kategori?->nama ?? '-' }}
                             </span>
+                        </td>
+                        <td class="small">
+                            @if($b->ruangDental)
+                                <div class="fw-semibold" style="font-size:0.8rem">{{ $b->ruangDental->nama }}</div>
+                                <div class="text-muted" style="font-size:0.72rem">{{ $b->ruangDental->cabang?->nama }}</div>
+                            @else
+                                <span class="text-muted">-</span>
+                            @endif
                         </td>
                         <td>
                             <span class="fw-bold {{ $b->stok <= 0 ? 'text-danger' : ($b->isStokMenipis() ? 'text-warning' : 'text-success') }}">
@@ -172,7 +181,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
+                        <td colspan="9" class="text-center py-5 text-muted">
                             <i class="fas fa-box-open fs-2 d-block mb-2"></i>
                             Tidak ada data barang
                         </td>

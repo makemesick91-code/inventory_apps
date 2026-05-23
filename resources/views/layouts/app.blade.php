@@ -23,7 +23,7 @@
         /* Sidebar */
         #sidebar {
             width: var(--sidebar-width);
-            min-height: 100vh;
+            height: 100vh;
             background: linear-gradient(180deg, var(--primary-dark) 0%, var(--primary) 100%);
             position: fixed;
             top: 0; left: 0;

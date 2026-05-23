@@ -16,8 +16,36 @@
 <div class="card mb-3">
     <div class="card-body py-2">
         <form method="GET" class="row g-2 align-items-end">
-            <div class="col-md-3"><label class="form-label small mb-1">Dari Tanggal</label><input type="date" name="tanggal_dari" class="form-control form-control-sm" value="{{ request('tanggal_dari') }}"></div>
-            <div class="col-md-3"><label class="form-label small mb-1">Sampai Tanggal</label><input type="date" name="tanggal_sampai" class="form-control form-control-sm" value="{{ request('tanggal_sampai') }}"></div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Dari Tanggal</label>
+                <input type="date" name="tanggal_dari" class="form-control form-control-sm" value="{{ request('tanggal_dari') }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Sampai Tanggal</label>
+                <input type="date" name="tanggal_sampai" class="form-control form-control-sm" value="{{ request('tanggal_sampai') }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Cabang</label>
+                <select name="cabang_id" class="form-select form-select-sm" onchange="this.form.ruang_dental_id.value=''">
+                    <option value="">Semua Cabang</option>
+                    @foreach($cabang as $c)
+                        <option value="{{ $c->id }}" {{ request('cabang_id') == $c->id ? 'selected' : '' }}>{{ $c->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Ruang Dental</label>
+                <select name="ruang_dental_id" class="form-select form-select-sm">
+                    <option value="">Semua Ruang</option>
+                    @foreach($cabang as $c)
+                        <optgroup label="{{ $c->nama }}">
+                            @foreach($ruangDental->where('cabang_id', $c->id) as $r)
+                                <option value="{{ $r->id }}" {{ request('ruang_dental_id') == $r->id ? 'selected' : '' }}>{{ $r->nama }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+            </div>
             <div class="col-md-3 d-flex gap-2 align-self-end">
                 <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="fas fa-search me-1"></i>Filter</button>
                 <a href="{{ route('laporan.masuk') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
@@ -35,6 +63,7 @@
                         <th>No. Transaksi</th>
                         <th>Tanggal</th>
                         <th>Barang</th>
+                        <th>Lokasi</th>
                         <th>Supplier</th>
                         <th class="text-end">Jumlah</th>
                         <th class="text-end">Harga Satuan</th>
@@ -50,6 +79,14 @@
                         <td class="small text-muted">{{ $d->nomor_transaksi }}</td>
                         <td class="small">{{ $d->tanggal->format('d/m/Y') }}</td>
                         <td class="fw-semibold small">{{ $d->barang?->nama }}</td>
+                        <td class="small">
+                            @if($d->barang?->ruangDental)
+                                <div style="font-size:0.8rem" class="fw-semibold">{{ $d->barang->ruangDental->nama }}</div>
+                                <div style="font-size:0.72rem" class="text-muted">{{ $d->barang->ruangDental->cabang?->nama }}</div>
+                            @else
+                                <span class="text-muted">-</span>
+                            @endif
+                        </td>
                         <td class="small text-muted">{{ $d->supplier?->nama ?? '-' }}</td>
                         <td class="text-end fw-bold" style="color:#2E8B57">{{ number_format($d->jumlah, 2) }} <small class="text-muted fw-normal">{{ $d->barang?->satuan?->singkatan }}</small></td>
                         <td class="text-end small">Rp {{ number_format($d->harga_satuan, 0, ',', '.') }}</td>
@@ -57,13 +94,13 @@
                         <td class="small">{{ $d->user?->name }}</td>
                     </tr>
                     @empty
-                    <tr><td colspan="8" class="text-center py-4 text-muted">Tidak ada data stok masuk</td></tr>
+                    <tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada data stok masuk</td></tr>
                     @endforelse
                 </tbody>
                 @if($data->count() > 0)
                 <tfoot>
                     <tr style="background:#e8f5ee;font-weight:bold">
-                        <td colspan="6" class="text-end" style="color:#1e6b3e">Total Nilai:</td>
+                        <td colspan="7" class="text-end" style="color:#1e6b3e">Total Nilai:</td>
                         <td class="text-end" style="color:#1e6b3e">Rp {{ number_format($grandTotal, 0, ',', '.') }}</td>
                         <td></td>
                     </tr>

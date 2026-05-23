@@ -3,6 +3,8 @@ namespace App\Http\Controllers;
 use App\Models\StokMasuk;
 use App\Models\Barang;
 use App\Models\Supplier;
+use App\Models\Cabang;
+use App\Models\RuangDental;
 use App\Models\MutasiStok;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
@@ -12,15 +14,20 @@ use Illuminate\Support\Facades\DB;
 
 class StokMasukController extends Controller {
     public function index(Request $request): View {
-        $query = StokMasuk::with(['barang', 'supplier', 'user']);
+        $query = StokMasuk::with(['barang.ruangDental.cabang', 'supplier', 'user']);
         if ($request->search) {
             $query->whereHas('barang', fn($q) => $q->where('nama', 'like', '%'.$request->search.'%'))
                   ->orWhere('nomor_transaksi', 'like', '%'.$request->search.'%');
         }
         if ($request->dari) $query->whereDate('tanggal', '>=', $request->dari);
         if ($request->sampai) $query->whereDate('tanggal', '<=', $request->sampai);
+        if ($request->supplier_id) $query->where('supplier_id', $request->supplier_id);
+        if ($request->ruang_dental_id) {
+            $query->whereHas('barang', fn($q) => $q->where('ruang_dental_id', $request->ruang_dental_id));
+        } elseif ($request->cabang_id) {
+            $query->whereHas('barang.ruangDental', fn($q) => $q->where('cabang_id', $request->cabang_id));
+        }
 
-        // Clone query for aggregate totals (before paginating)
         $queryTotal = clone $query;
         $allData = $queryTotal->get();
         $totalJumlah = $allData->sum('jumlah');
@@ -29,7 +36,9 @@ class StokMasukController extends Controller {
         $stokMasuk = $query->latest()->paginate(15)->withQueryString();
         $barang = Barang::where('is_active', true)->orderBy('nama')->get();
         $supplier = Supplier::where('is_active', true)->get();
-        return view('stok-masuk.index', compact('stokMasuk', 'barang', 'supplier', 'totalJumlah', 'totalNilai'));
+        $cabang = Cabang::where('is_active', true)->orderBy('nama')->get();
+        $ruangDental = RuangDental::with('cabang')->where('is_active', true)->orderBy('nama')->get();
+        return view('stok-masuk.index', compact('stokMasuk', 'barang', 'supplier', 'cabang', 'ruangDental', 'totalJumlah', 'totalNilai'));
     }
 
     public function store(Request $request): RedirectResponse {

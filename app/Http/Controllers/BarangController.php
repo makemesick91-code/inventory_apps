@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 
 class BarangController extends Controller {
     public function index(Request $request): View {
-        $query = Barang::with(['kategori', 'satuan', 'supplier']);
+        $query = Barang::with(['kategori', 'satuan', 'ruangDental.cabang']);
 
         if ($request->search) {
             $query->where(function($q) use ($request) {
@@ -78,7 +78,7 @@ class BarangController extends Controller {
     }
 
     public function show(Barang $barang): View {
-        $barang->load(['kategori', 'satuan', 'supplier', 'stokMasuk.user', 'stokKeluar.user']);
+        $barang->load(['kategori', 'satuan', 'supplier', 'ruangDental.cabang', 'stokMasuk.user', 'stokKeluar.user']);
         $mutasi = $barang->mutasiStok()->with('user')->latest()->limit(20)->get();
         return view('barang.show', compact('barang', 'mutasi'));
     }
@@ -129,16 +129,21 @@ class BarangController extends Controller {
     }
 
     public function search(Request $request): JsonResponse {
-        $barang = Barang::with('satuan:id,singkatan')
+        $barang = Barang::with(['satuan:id,singkatan', 'ruangDental:id,nama,cabang_id', 'ruangDental.cabang:id,nama'])
             ->where('is_active', true)
             ->where(function($q) use ($request) {
                 $q->where('nama', 'like', '%'.$request->q.'%')
                   ->orWhere('kode', 'like', '%'.$request->q.'%')
                   ->orWhere('barcode', 'like', '%'.$request->q.'%');
-            })
-            ->limit(15)
-            ->get(['id', 'kode', 'nama', 'stok', 'stok_minimum', 'satuan_id', 'harga_beli', 'harga_jual']);
-        return response()->json($barang);
+            });
+        if ($request->ruang_dental_id) {
+            $barang->where('ruang_dental_id', $request->ruang_dental_id);
+        } elseif ($request->cabang_id) {
+            $barang->whereHas('ruangDental', fn($q) => $q->where('cabang_id', $request->cabang_id));
+        }
+        return response()->json(
+            $barang->limit(15)->get(['id', 'kode', 'nama', 'stok', 'stok_minimum', 'satuan_id', 'ruang_dental_id', 'harga_beli', 'harga_jual'])
+        );
     }
 
     public function adjustment(Request $request, Barang $barang): RedirectResponse {

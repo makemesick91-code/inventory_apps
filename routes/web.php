@@ -50,7 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('stok-masuk', StokMasukController::class)->only(['index', 'store', 'destroy']);
 
     // Stok Keluar
-    Route::resource('stok-keluar', StokKeluarController::class)->only(['index', 'store']);
+    Route::resource('stok-keluar', StokKeluarController::class)->only(['index', 'store', 'destroy']);
 
     // Mutasi Stok
     Route::get('/mutasi', [MutasiStokController::class, 'index'])->name('mutasi.index');

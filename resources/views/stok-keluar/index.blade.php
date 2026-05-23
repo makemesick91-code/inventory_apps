@@ -19,15 +19,15 @@
 <div class="card mb-3">
     <div class="card-body py-2">
         <form method="GET" class="row g-2 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small mb-1">Dari Tanggal</label>
                 <input type="date" name="dari" class="form-control form-control-sm" value="{{ request('dari') }}">
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small mb-1">Sampai Tanggal</label>
                 <input type="date" name="sampai" class="form-control form-control-sm" value="{{ request('sampai') }}">
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small mb-1">Barang</label>
                 <select name="barang_id" class="form-select form-select-sm">
                     <option value="">Semua Barang</option>
@@ -38,7 +38,29 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-3 d-flex gap-2">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Cabang</label>
+                <select name="cabang_id" class="form-select form-select-sm" onchange="this.form.ruang_dental_id.value=''">
+                    <option value="">Semua Cabang</option>
+                    @foreach($cabang as $c)
+                        <option value="{{ $c->id }}" {{ request('cabang_id') == $c->id ? 'selected' : '' }}>{{ $c->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Ruang Dental</label>
+                <select name="ruang_dental_id" class="form-select form-select-sm">
+                    <option value="">Semua Ruang</option>
+                    @foreach($cabang as $c)
+                        <optgroup label="{{ $c->nama }}">
+                            @foreach($ruangDental->where('cabang_id', $c->id) as $r)
+                                <option value="{{ $r->id }}" {{ request('ruang_dental_id') == $r->id ? 'selected' : '' }}>{{ $r->nama }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-sm btn-primary flex-fill">
                     <i class="fas fa-search me-1"></i>Filter
                 </button>
@@ -152,6 +174,26 @@
                 @csrf
                 <div class="modal-body">
                     <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Cabang</label>
+                            <select id="skCabangFilter" class="form-select" onchange="skFilterCabang(this.value)">
+                                <option value="">-- Semua Cabang --</option>
+                                @foreach($cabang as $c)
+                                    <option value="{{ $c->id }}">{{ $c->nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Ruang Dental</label>
+                            <select id="skRuangDentalFilter" class="form-select" onchange="skResetBarang()">
+                                <option value="">-- Semua Ruang --</option>
+                                @foreach($ruangDental as $r)
+                                    <option value="{{ $r->id }}" data-cabang="{{ $r->cabang_id }}">
+                                        {{ $r->cabang?->nama }} - {{ $r->nama }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="col-md-12">
                             <label class="form-label fw-semibold small">Barang <span class="text-danger">*</span></label>
                             <input type="hidden" name="barang_id" id="skBarangId" required>
@@ -211,13 +253,36 @@
 let skSearchTimer;
 let stokMax = 0;
 
+function skFilterCabang(cabangId) {
+    const rd = document.getElementById('skRuangDentalFilter');
+    Array.from(rd.options).forEach(opt => {
+        if (!opt.value) return;
+        opt.style.display = (!cabangId || opt.dataset.cabang === cabangId) ? '' : 'none';
+    });
+    rd.value = '';
+    skResetBarang();
+}
+
+function skResetBarang() {
+    document.getElementById('skBarangId').value = '';
+    document.getElementById('skBarangSearch').value = '';
+    document.getElementById('skBarangDropdown').style.display = 'none';
+    document.getElementById('stokAvailable').classList.add('d-none');
+    stokMax = 0;
+}
+
 document.getElementById('skBarangSearch').addEventListener('input', function() {
     clearTimeout(skSearchTimer);
     const q = this.value.trim();
     const dd = document.getElementById('skBarangDropdown');
     if (q.length < 2) { dd.style.display = 'none'; return; }
     skSearchTimer = setTimeout(() => {
-        fetch(`/barang/search?q=${encodeURIComponent(q)}`)
+        const rdId = document.getElementById('skRuangDentalFilter').value;
+        const cabId = document.getElementById('skCabangFilter').value;
+        let url = `/barang/search?q=${encodeURIComponent(q)}`;
+        if (rdId) url += `&ruang_dental_id=${rdId}`;
+        else if (cabId) url += `&cabang_id=${cabId}`;
+        fetch(url)
             .then(r => r.json())
             .then(data => {
                 const filtered = data.filter(b => parseFloat(b.stok) > 0);
@@ -229,15 +294,19 @@ document.getElementById('skBarangSearch').addEventListener('input', function() {
                         const satuan = b.satuan ? b.satuan.singkatan : '';
                         const stokClass = stokNum <= parseFloat(b.stok_minimum || 0) && stokNum > 0
                             ? 'text-warning' : 'text-success';
+                        const ruang = b.ruang_dental ? b.ruang_dental.nama : '';
+                        const cab = b.ruang_dental && b.ruang_dental.cabang ? b.ruang_dental.cabang.nama : '';
+                        const lokasi = cab && ruang ? `${cab} › ${ruang}` : (ruang || cab || '');
                         return `<a href="#" class="dropdown-item py-2 border-bottom"
                                    data-id="${b.id}"
                                    data-stok="${b.stok}"
                                    data-satuan="${satuan}"
                                    data-label="${b.nama} (${b.kode})">
                             <div class="fw-semibold" style="font-size:0.85rem">${b.nama}</div>
-                            <div class="d-flex gap-2 align-items-center" style="font-size:0.75rem;color:#6c757d">
+                            <div class="d-flex flex-wrap gap-2 align-items-center" style="font-size:0.75rem;color:#6c757d">
                                 <span>${b.kode}</span>
                                 <span class="badge bg-light border ${stokClass}">Stok: ${stokNum.toFixed(2)} ${satuan}</span>
+                                ${lokasi ? `<span class="badge" style="background:#e8f5ee;color:#1e6b3e"><i class="fas fa-map-marker-alt me-1"></i>${lokasi}</span>` : ''}
                             </div>
                         </a>`;
                     }).join('');
@@ -275,6 +344,9 @@ document.getElementById('modalTambah').addEventListener('hidden.bs.modal', funct
     stokMax = 0;
     document.getElementById('jumlahKeluar').value = '';
     document.getElementById('stokWarning').classList.add('d-none');
+    document.getElementById('skCabangFilter').value = '';
+    document.getElementById('skRuangDentalFilter').value = '';
+    skFilterCabang('');
 });
 
 function checkStok(input) {

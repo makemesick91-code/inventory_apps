@@ -80,6 +80,30 @@
                                 <td class="small">{{ $barang->supplier?->nama ?? '-' }}</td>
                             </tr>
                             <tr>
+                                <td class="text-muted small">Cabang</td>
+                                <td class="small">
+                                    @if($barang->ruangDental?->cabang)
+                                        <span class="badge" style="background:#e8f5ee;color:#1e6b3e">
+                                            <i class="fas fa-building me-1"></i>{{ $barang->ruangDental->cabang->nama }}
+                                        </span>
+                                    @else
+                                        <span class="text-muted">-</span>
+                                    @endif
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted small">Ruang Dental</td>
+                                <td class="small">
+                                    @if($barang->ruangDental)
+                                        <span class="badge" style="background:#e8f5ee;color:#1e6b3e">
+                                            <i class="fas fa-door-open me-1"></i>{{ $barang->ruangDental->nama }}
+                                        </span>
+                                    @else
+                                        <span class="text-muted">-</span>
+                                    @endif
+                                </td>
+                            </tr>
+                            <tr>
                                 <td class="text-muted small">Lokasi Rak</td>
                                 <td class="small">{{ $barang->lokasi_rak ?? '-' }}</td>
                             </tr>
