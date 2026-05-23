@@ -75,6 +75,21 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small">Ruang Dental</label>
+                            <select name="ruang_dental_id" class="form-select">
+                                <option value="">-- Pilih Ruang Dental (Opsional) --</option>
+                                @foreach($cabang as $c)
+                                    <optgroup label="{{ $c->nama }}">
+                                        @foreach($c->ruangDental as $r)
+                                            <option value="{{ $r->id }}" {{ old('ruang_dental_id', $barang->ruang_dental_id) == $r->id ? 'selected' : '' }}>
+                                                {{ $r->nama }} ({{ $r->kode }})
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="col-md-4">
                             <label class="form-label fw-semibold small">Stok Minimum <span class="text-danger">*</span></label>
                             <input type="number" name="stok_minimum" class="form-control @error('stok_minimum') is-invalid @enderror"

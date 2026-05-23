@@ -21,32 +21,47 @@
 <div class="card mb-3">
     <div class="card-body py-2">
         <form method="GET" class="row g-2 align-items-end">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <input type="text" name="search" class="form-control form-control-sm"
                        placeholder="Cari nama, kode, barcode..." value="{{ request('search') }}">
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <select name="kategori_id" class="form-select form-select-sm">
                     <option value="">Semua Kategori</option>
                     @foreach($kategori as $k)
-                        <option value="{{ $k->id }}" {{ request('kategori_id') == $k->id ? 'selected' : '' }}>
-                            {{ $k->nama }}
-                        </option>
+                        <option value="{{ $k->id }}" {{ request('kategori_id') == $k->id ? 'selected' : '' }}>{{ $k->nama }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-md-2">
-                <select name="status" class="form-select form-select-sm">
-                    <option value="">Semua Status</option>
-                    <option value="menipis" {{ request('status') == 'menipis' ? 'selected' : '' }}>Stok Menipis</option>
-                    <option value="habis" {{ request('status') == 'habis' ? 'selected' : '' }}>Stok Habis</option>
-                    <option value="normal" {{ request('status') == 'normal' ? 'selected' : '' }}>Normal</option>
+                <select name="cabang_id" class="form-select form-select-sm" onchange="this.form.ruang_dental_id.value=''">
+                    <option value="">Semua Cabang</option>
+                    @foreach($cabang as $c)
+                        <option value="{{ $c->id }}" {{ request('cabang_id') == $c->id ? 'selected' : '' }}>{{ $c->nama }}</option>
+                    @endforeach
                 </select>
             </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-primary flex-fill">
-                    <i class="fas fa-search me-1"></i>Filter
-                </button>
+            <div class="col-md-2">
+                <select name="ruang_dental_id" class="form-select form-select-sm">
+                    <option value="">Semua Ruang</option>
+                    @foreach($cabang as $c)
+                        <optgroup label="{{ $c->nama }}">
+                            @foreach($ruangDental->where('cabang_id', $c->id) as $r)
+                                <option value="{{ $r->id }}" {{ request('ruang_dental_id') == $r->id ? 'selected' : '' }}>{{ $r->nama }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-1">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">Status</option>
+                    <option value="menipis" {{ request('status') == 'menipis' ? 'selected' : '' }}>Menipis</option>
+                    <option value="habis" {{ request('status') == 'habis' ? 'selected' : '' }}>Habis</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="fas fa-search me-1"></i>Filter</button>
                 <a href="{{ route('barang.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
             </div>
         </form>

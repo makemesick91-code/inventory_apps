@@ -197,6 +197,14 @@
             <a href="{{ route('supplier.index') }}" class="nav-link {{ request()->routeIs('supplier.*') ? 'active' : '' }}">
                 <i class="fas fa-truck"></i> Supplier
             </a>
+            @if(!auth()->user()->isStaffKlinik())
+            <a href="{{ route('cabang.index') }}" class="nav-link {{ request()->routeIs('cabang.*') ? 'active' : '' }}">
+                <i class="fas fa-hospital"></i> Cabang
+            </a>
+            <a href="{{ route('ruang-dental.index') }}" class="nav-link {{ request()->routeIs('ruang-dental.*') ? 'active' : '' }}">
+                <i class="fas fa-door-open"></i> Ruang Dental
+            </a>
+            @endif
 
             <div class="nav-section">Laporan</div>
             <a href="{{ route('laporan.stok') }}" class="nav-link {{ request()->routeIs('laporan.stok') ? 'active' : '' }}">

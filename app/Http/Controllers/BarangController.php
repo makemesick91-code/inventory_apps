@@ -4,6 +4,8 @@ use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\Satuan;
 use App\Models\Supplier;
+use App\Models\Cabang;
+use App\Models\RuangDental;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,21 +25,26 @@ class BarangController extends Controller {
             });
         }
         if ($request->kategori_id) $query->where('kategori_id', $request->kategori_id);
+        if ($request->ruang_dental_id) $query->where('ruang_dental_id', $request->ruang_dental_id);
+        if ($request->cabang_id) $query->whereHas('ruangDental', fn($q) => $q->where('cabang_id', $request->cabang_id));
         if ($request->status === 'menipis') $query->whereColumn('stok', '<=', 'stok_minimum')->where('stok_minimum', '>', 0);
         if ($request->status === 'habis') $query->where('stok', '<=', 0);
         if ($request->status === 'aktif') $query->where('is_active', true);
 
         $barang = $query->orderBy('nama')->paginate(15)->withQueryString();
         $kategori = KategoriBarang::where('is_active', true)->get();
+        $cabang = Cabang::where('is_active', true)->orderBy('nama')->get();
+        $ruangDental = RuangDental::with('cabang')->where('is_active', true)->orderBy('nama')->get();
 
-        return view('barang.index', compact('barang', 'kategori'));
+        return view('barang.index', compact('barang', 'kategori', 'cabang', 'ruangDental'));
     }
 
     public function create(): View {
         $kategori = KategoriBarang::where('is_active', true)->get();
         $satuan = Satuan::all();
         $supplier = Supplier::where('is_active', true)->get();
-        return view('barang.create', compact('kategori', 'satuan', 'supplier'));
+        $cabang = Cabang::where('is_active', true)->with(['ruangDental' => fn($q) => $q->where('is_active', true)])->orderBy('nama')->get();
+        return view('barang.create', compact('kategori', 'satuan', 'supplier', 'cabang'));
     }
 
     public function store(Request $request): RedirectResponse {
@@ -46,6 +53,7 @@ class BarangController extends Controller {
             'kategori_id' => 'required|exists:kategori_barang,id',
             'satuan_id' => 'required|exists:satuan,id',
             'supplier_id' => 'nullable|exists:supplier,id',
+            'ruang_dental_id' => 'nullable|exists:ruang_dental,id',
             'deskripsi' => 'nullable|string',
             'stok' => 'required|numeric|min:0',
             'stok_minimum' => 'required|numeric|min:0',
@@ -79,7 +87,8 @@ class BarangController extends Controller {
         $kategori = KategoriBarang::where('is_active', true)->get();
         $satuan = Satuan::all();
         $supplier = Supplier::where('is_active', true)->get();
-        return view('barang.edit', compact('barang', 'kategori', 'satuan', 'supplier'));
+        $cabang = Cabang::where('is_active', true)->with(['ruangDental' => fn($q) => $q->where('is_active', true)])->orderBy('nama')->get();
+        return view('barang.edit', compact('barang', 'kategori', 'satuan', 'supplier', 'cabang'));
     }
 
     public function update(Request $request, Barang $barang): RedirectResponse {
@@ -88,6 +97,7 @@ class BarangController extends Controller {
             'kategori_id' => 'required|exists:kategori_barang,id',
             'satuan_id' => 'required|exists:satuan,id',
             'supplier_id' => 'nullable|exists:supplier,id',
+            'ruang_dental_id' => 'nullable|exists:ruang_dental,id',
             'deskripsi' => 'nullable|string',
             'stok_minimum' => 'required|numeric|min:0',
             'harga_beli' => 'required|numeric|min:0',

@@ -14,6 +14,8 @@ use App\Http\Controllers\MutasiStokController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\CabangController;
+use App\Http\Controllers\RuangDentalController;
 
 Route::get('/', fn() => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
 
@@ -58,6 +60,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('kategori', KategoriController::class)->except(['show', 'create', 'edit']);
         Route::resource('satuan', SatuanController::class)->except(['show', 'create', 'edit']);
         Route::resource('supplier', SupplierController::class)->except(['show', 'create', 'edit']);
+        Route::resource('cabang', CabangController::class)->except(['show', 'create', 'edit']);
+        Route::resource('ruang-dental', RuangDentalController::class)->except(['show', 'create', 'edit']);
     });
 
     // Laporan

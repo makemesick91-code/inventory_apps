@@ -10,7 +10,7 @@ class Barang extends Model {
 
     protected $table = 'barang';
     protected $fillable = [
-        'kode', 'barcode', 'nama', 'kategori_id', 'satuan_id', 'supplier_id',
+        'kode', 'barcode', 'nama', 'kategori_id', 'satuan_id', 'supplier_id', 'ruang_dental_id',
         'deskripsi', 'foto', 'stok', 'stok_minimum', 'harga_beli', 'harga_jual',
         'lokasi_rak', 'tanggal_kadaluarsa', 'is_active'
     ];
@@ -26,6 +26,7 @@ class Barang extends Model {
     public function kategori(): BelongsTo { return $this->belongsTo(KategoriBarang::class, 'kategori_id'); }
     public function satuan(): BelongsTo { return $this->belongsTo(Satuan::class); }
     public function supplier(): BelongsTo { return $this->belongsTo(Supplier::class); }
+    public function ruangDental(): BelongsTo { return $this->belongsTo(RuangDental::class); }
     public function stokMasuk(): HasMany { return $this->hasMany(StokMasuk::class); }
     public function stokKeluar(): HasMany { return $this->hasMany(StokKeluar::class); }
     public function mutasiStok(): HasMany { return $this->hasMany(MutasiStok::class); }
