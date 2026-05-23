@@ -170,10 +170,10 @@
     @endif
 </div>
 
-<!-- Modal Tambah Stok Masuk -->
+<!-- Modal Tambah Stok Masuk (multi-item) -->
 @if(!auth()->user()->isStaffKlinik())
 <div class="modal fade" id="modalTambah" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header" style="background:linear-gradient(135deg,#1e6b3e,#2E8B57);">
                 <h5 class="modal-title text-white fw-bold">
@@ -181,78 +181,86 @@
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ route('stok-masuk.store') }}" method="POST">
+            <form action="{{ route('stok-masuk.store') }}" method="POST" id="formStokMasuk">
                 @csrf
                 <div class="modal-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Cabang</label>
-                            <select id="smCabangFilter" class="form-select" onchange="smFilterCabang(this.value)">
+                    <!-- Shared fields -->
+                    <div class="row g-2 mb-3 pb-3 border-bottom">
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold small">Tanggal <span class="text-danger">*</span></label>
+                            <input type="date" name="tanggal" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold small">Supplier</label>
+                            <select name="supplier_id" class="form-select form-select-sm">
+                                <option value="">-- Opsional --</option>
+                                @foreach($supplier as $s)
+                                    <option value="{{ $s->id }}">{{ $s->nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold small">No. Faktur</label>
+                            <input type="text" name="no_faktur" class="form-control form-control-sm" placeholder="Opsional">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold small">Keterangan</label>
+                            <input type="text" name="keterangan" class="form-control form-control-sm" placeholder="Opsional">
+                        </div>
+                    </div>
+                    <!-- Filter pencarian barang -->
+                    <div class="row g-2 mb-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small"><i class="fas fa-filter me-1 text-muted"></i>Filter Pencarian Barang</label>
+                            <select id="smCabangFilter" class="form-select form-select-sm" onchange="smFilterCabang(this.value)">
                                 <option value="">-- Semua Cabang --</option>
                                 @foreach($cabang as $c)
                                     <option value="{{ $c->id }}">{{ $c->nama }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Ruang Dental</label>
-                            <select id="smRuangDentalFilter" class="form-select" onchange="smResetBarang()">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">&nbsp;</label>
+                            <select id="smRuangFilter" class="form-select form-select-sm">
                                 <option value="">-- Semua Ruang --</option>
                                 @foreach($ruangDental as $r)
-                                    <option value="{{ $r->id }}" data-cabang="{{ $r->cabang_id }}">
-                                        {{ $r->cabang?->nama }} - {{ $r->nama }}
-                                    </option>
+                                    <option value="{{ $r->id }}" data-cabang="{{ $r->cabang_id }}">{{ $r->cabang?->nama }} - {{ $r->nama }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Barang <span class="text-danger">*</span></label>
-                            <input type="hidden" name="barang_id" id="smBarangId" required>
-                            <div class="position-relative">
-                                <input type="text" id="smBarangSearch" class="form-control"
-                                       placeholder="Ketik nama atau kode barang..." autocomplete="off">
-                                <div id="smBarangDropdown" class="dropdown-menu w-100 shadow-sm p-0"
-                                     style="display:none;max-height:220px;overflow-y:auto;position:absolute;z-index:1055;top:100%;left:0;border-radius:0 0 6px 6px"></div>
-                            </div>
-                            <div id="stokInfo" class="form-text text-muted mt-1"></div>
+                        <div class="col-md-4 d-flex justify-content-end">
+                            <button type="button" class="btn btn-sm btn-outline-success" onclick="smAddRow()">
+                                <i class="fas fa-plus me-1"></i>Tambah Baris
+                            </button>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Supplier</label>
-                            <select name="supplier_id" class="form-select">
-                                <option value="">-- Pilih Supplier (Opsional) --</option>
-                                @foreach($supplier as $s)
-                                    <option value="{{ $s->id }}">{{ $s->nama }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small">Jumlah <span class="text-danger">*</span></label>
-                            <input type="number" name="jumlah" class="form-control" step="0.01" min="0.01"
-                                   placeholder="0.00" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small">Harga Satuan (Rp) <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <span class="input-group-text">Rp</span>
-                                <input type="number" name="harga_satuan" id="hargaSatuan" class="form-control"
-                                       step="0.01" min="0" value="0" required>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small">Tanggal <span class="text-danger">*</span></label>
-                            <input type="date" name="tanggal" class="form-control"
-                                   value="{{ date('Y-m-d') }}" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">No. Faktur</label>
-                            <input type="text" name="no_faktur" class="form-control"
-                                   placeholder="Nomor faktur (opsional)">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Keterangan</label>
-                            <input type="text" name="keterangan" class="form-control"
-                                   placeholder="Keterangan (opsional)">
-                        </div>
+                    </div>
+                    <!-- Items table -->
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-1" style="min-width:700px;font-size:0.82rem">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="36" class="text-center">No</th>
+                                    <th style="min-width:240px">Barang <span class="text-danger">*</span></th>
+                                    <th style="min-width:110px">Jumlah <span class="text-danger">*</span></th>
+                                    <th style="min-width:140px">Harga Satuan <span class="text-danger">*</span></th>
+                                    <th style="min-width:110px" class="text-end">Subtotal</th>
+                                    <th width="44" class="text-center"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="smItemsBody"></tbody>
+                            <tfoot>
+                                <tr style="background:#f8f9fa">
+                                    <td colspan="4" class="text-end fw-semibold small" style="color:#1e6b3e">Total:</td>
+                                    <td class="text-end fw-bold small" id="smGrandTotal" style="color:#1e6b3e">Rp 0</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="text-center mt-1">
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="smAddRow()">
+                            <i class="fas fa-plus me-1"></i>Tambah Baris
+                        </button>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -270,93 +278,158 @@
 
 @push('scripts')
 <script>
-let smSearchTimer;
+const smBarangCache = {};
+const smSearchTimers = {};
+let smRowCount = 0;
 
 function smFilterCabang(cabangId) {
-    const rd = document.getElementById('smRuangDentalFilter');
+    const rd = document.getElementById('smRuangFilter');
     Array.from(rd.options).forEach(opt => {
         if (!opt.value) return;
         opt.style.display = (!cabangId || opt.dataset.cabang === cabangId) ? '' : 'none';
     });
     rd.value = '';
-    smResetBarang();
 }
 
-function smResetBarang() {
-    document.getElementById('smBarangId').value = '';
-    document.getElementById('smBarangSearch').value = '';
-    document.getElementById('smBarangDropdown').style.display = 'none';
-    document.getElementById('stokInfo').textContent = '';
-}
+function smAddRow() {
+    smRowCount++;
+    const n = smRowCount;
+    const tr = document.createElement('tr');
+    tr.id = `sm-row-${n}`;
+    tr.innerHTML = `
+        <td class="text-center text-muted align-middle sm-no">${n}</td>
+        <td class="position-relative">
+            <input type="hidden" name="barang_id[]" id="sm-bid-${n}">
+            <input type="text" id="sm-bsearch-${n}" class="form-control form-control-sm"
+                   placeholder="Cari barang..." autocomplete="off">
+            <div id="sm-bdd-${n}" class="dropdown-menu w-100 shadow-sm p-0"
+                 style="display:none;max-height:200px;overflow-y:auto;position:absolute;z-index:1060;top:100%;left:0;border-radius:0 0 6px 6px;min-width:300px"></div>
+            <div class="form-text text-muted" id="sm-binfo-${n}" style="font-size:0.72rem"></div>
+        </td>
+        <td>
+            <input type="number" name="jumlah[]" id="sm-jml-${n}" class="form-control form-control-sm"
+                   step="0.01" min="0.01" placeholder="0.00" required oninput="smCalcSubtotal(${n})">
+        </td>
+        <td>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text" style="font-size:0.75rem">Rp</span>
+                <input type="number" name="harga_satuan[]" id="sm-hrg-${n}" class="form-control"
+                       step="1" min="0" value="0" required oninput="smCalcSubtotal(${n})">
+            </div>
+        </td>
+        <td class="text-end align-middle fw-semibold" id="sm-sub-${n}" style="color:#1e6b3e">Rp 0</td>
+        <td class="text-center align-middle">
+            <button type="button" class="btn btn-xs btn-outline-danger" onclick="smRemoveRow(${n})">
+                <i class="fas fa-times"></i>
+            </button>
+        </td>
+    `;
+    document.getElementById('smItemsBody').appendChild(tr);
 
-document.getElementById('smBarangSearch').addEventListener('input', function() {
-    clearTimeout(smSearchTimer);
-    const q = this.value.trim();
-    const dd = document.getElementById('smBarangDropdown');
-    if (q.length < 2) { dd.style.display = 'none'; return; }
-    smSearchTimer = setTimeout(() => {
-        const rdId = document.getElementById('smRuangDentalFilter').value;
-        const cabId = document.getElementById('smCabangFilter').value;
-        let url = `/barang/search?q=${encodeURIComponent(q)}`;
-        if (rdId) url += `&ruang_dental_id=${rdId}`;
-        else if (cabId) url += `&cabang_id=${cabId}`;
-        fetch(url)
-            .then(r => r.json())
-            .then(data => {
+    const searchInput = document.getElementById(`sm-bsearch-${n}`);
+    searchInput.addEventListener('input', function() {
+        const q = this.value.trim();
+        const dd = document.getElementById(`sm-bdd-${n}`);
+        clearTimeout(smSearchTimers[n]);
+        if (q.length < 2) { dd.style.display = 'none'; return; }
+        smSearchTimers[n] = setTimeout(() => {
+            const rdId = document.getElementById('smRuangFilter').value;
+            const cabId = document.getElementById('smCabangFilter').value;
+            let url = `/barang/search?q=${encodeURIComponent(q)}`;
+            if (rdId) url += `&ruang_dental_id=${rdId}`;
+            else if (cabId) url += `&cabang_id=${cabId}`;
+            fetch(url).then(r => r.json()).then(data => {
+                data.forEach(b => { smBarangCache[b.id] = b; });
                 if (!data.length) {
-                    dd.innerHTML = '<div class="dropdown-item text-muted py-2">Barang tidak ditemukan</div>';
+                    dd.innerHTML = '<div class="dropdown-item text-muted py-2 small">Barang tidak ditemukan</div>';
                 } else {
                     dd.innerHTML = data.map(b => {
-                        const satuan = b.satuan ? b.satuan.singkatan : '';
-                        const ruang = b.ruang_dental ? b.ruang_dental.nama : '';
-                        const cab = b.ruang_dental && b.ruang_dental.cabang ? b.ruang_dental.cabang.nama : '';
+                        const satuan = b.satuan?.singkatan || '';
+                        const ruang = b.ruang_dental?.nama || '';
+                        const cab = b.ruang_dental?.cabang?.nama || '';
                         const lokasi = cab && ruang ? `${cab} › ${ruang}` : (ruang || cab || '');
-                        return `<a href="#" class="dropdown-item py-2 border-bottom"
-                           data-id="${b.id}"
-                           data-stok="${b.stok}"
-                           data-satuan="${satuan}"
-                           data-harga="${b.harga_beli}"
-                           data-label="${b.nama} (${b.kode})">
-                            <div class="fw-semibold" style="font-size:0.85rem">${b.nama}</div>
-                            <div class="d-flex flex-wrap gap-2" style="font-size:0.75rem;color:#6c757d">
+                        return `<a href="#" class="dropdown-item py-2 border-bottom" data-row="${n}" data-bid="${b.id}">
+                            <div class="fw-semibold" style="font-size:0.82rem">${b.nama}</div>
+                            <div class="d-flex flex-wrap gap-1" style="font-size:0.72rem;color:#6c757d">
                                 <span>${b.kode}</span>
                                 <span class="badge bg-light text-dark border">Stok: ${parseFloat(b.stok).toFixed(2)} ${satuan}</span>
-                                ${lokasi ? `<span class="badge" style="background:#e8f5ee;color:#1e6b3e"><i class="fas fa-map-marker-alt me-1"></i>${lokasi}</span>` : ''}
+                                ${lokasi ? `<span class="badge" style="background:#e8f5ee;color:#1e6b3e">${lokasi}</span>` : ''}
                             </div>
                         </a>`;
                     }).join('');
                 }
                 dd.style.display = 'block';
             });
-    }, 300);
-});
+        }, 300);
+    });
+    searchInput.focus();
+}
 
-document.getElementById('smBarangDropdown').addEventListener('click', function(e) {
-    const item = e.target.closest('[data-id]');
+function smRemoveRow(n) {
+    document.getElementById(`sm-row-${n}`)?.remove();
+    document.querySelectorAll('#smItemsBody tr .sm-no').forEach((el, i) => el.textContent = i + 1);
+    smUpdateTotal();
+}
+
+function smCalcSubtotal(n) {
+    const jml = parseFloat(document.getElementById(`sm-jml-${n}`)?.value) || 0;
+    const hrg = parseFloat(document.getElementById(`sm-hrg-${n}`)?.value) || 0;
+    document.getElementById(`sm-sub-${n}`).textContent = 'Rp ' + (jml * hrg).toLocaleString('id-ID');
+    smUpdateTotal();
+}
+
+function smUpdateTotal() {
+    let total = 0;
+    document.querySelectorAll('[id^="sm-sub-"]').forEach(el => {
+        total += parseFloat(el.textContent.replace(/[^0-9]/g, '')) || 0;
+    });
+    document.getElementById('smGrandTotal').textContent = 'Rp ' + total.toLocaleString('id-ID');
+}
+
+document.getElementById('modalTambah')?.addEventListener('click', function(e) {
+    const item = e.target.closest('[data-bid]');
     if (!item) return;
     e.preventDefault();
-    document.getElementById('smBarangId').value = item.dataset.id;
-    document.getElementById('smBarangSearch').value = item.dataset.label;
-    this.style.display = 'none';
-    document.getElementById('stokInfo').textContent =
-        `Stok saat ini: ${parseFloat(item.dataset.stok).toFixed(2)} ${item.dataset.satuan}`;
-    document.getElementById('hargaSatuan').value = item.dataset.harga || 0;
+    const n = item.dataset.row;
+    const b = smBarangCache[item.dataset.bid];
+    if (!b) return;
+    document.getElementById(`sm-bid-${n}`).value = b.id;
+    document.getElementById(`sm-bsearch-${n}`).value = `${b.nama} (${b.kode})`;
+    document.getElementById(`sm-bdd-${n}`).style.display = 'none';
+    document.getElementById(`sm-binfo-${n}`).textContent = `Stok: ${parseFloat(b.stok).toFixed(2)} ${b.satuan?.singkatan || ''}`;
+    document.getElementById(`sm-hrg-${n}`).value = b.harga_beli || 0;
+    smCalcSubtotal(n);
 });
 
 document.addEventListener('click', function(e) {
-    if (!e.target.closest('#smBarangSearch') && !e.target.closest('#smBarangDropdown'))
-        document.getElementById('smBarangDropdown').style.display = 'none';
+    if (!e.target.closest('[id^="sm-bsearch-"]') && !e.target.closest('[id^="sm-bdd-"]')) {
+        document.querySelectorAll('[id^="sm-bdd-"]').forEach(dd => dd.style.display = 'none');
+    }
 });
 
-document.getElementById('modalTambah').addEventListener('hidden.bs.modal', function() {
-    document.getElementById('smBarangId').value = '';
-    document.getElementById('smBarangSearch').value = '';
-    document.getElementById('smBarangDropdown').style.display = 'none';
-    document.getElementById('stokInfo').textContent = '';
-    document.getElementById('hargaSatuan').value = 0;
+document.getElementById('modalTambah')?.addEventListener('hidden.bs.modal', function() {
+    document.getElementById('smItemsBody').innerHTML = '';
+    smRowCount = 0;
+    document.getElementById('smGrandTotal').textContent = 'Rp 0';
     document.getElementById('smCabangFilter').value = '';
-    document.getElementById('smRuangDentalFilter').value = '';
+    document.getElementById('smRuangFilter').value = '';
     smFilterCabang('');
+    smAddRow();
+});
+
+document.getElementById('formStokMasuk')?.addEventListener('submit', function(e) {
+    const ids = document.querySelectorAll('[name="barang_id[]"]');
+    const filled = Array.from(ids).filter(i => i.value);
+    if (!filled.length) {
+        e.preventDefault();
+        alert('Pilih minimal 1 barang terlebih dahulu.');
+        return;
+    }
+    const empty = Array.from(ids).some(i => !i.value);
+    if (empty) {
+        e.preventDefault();
+        alert('Ada baris barang yang belum dipilih. Lengkapi atau hapus baris kosong terlebih dahulu.');
+    }
 });
 
 @if(session('open_modal'))
@@ -364,5 +437,9 @@ document.addEventListener('DOMContentLoaded', function() {
     new bootstrap.Modal(document.getElementById('modalTambah')).show();
 });
 @endif
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (document.getElementById('smItemsBody')) smAddRow();
+});
 </script>
 @endpush

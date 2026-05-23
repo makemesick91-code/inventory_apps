@@ -42,43 +42,57 @@ class StokMasukController extends Controller {
     }
 
     public function store(Request $request): RedirectResponse {
-        $validated = $request->validate([
-            'barang_id' => 'required|exists:barang,id',
-            'supplier_id' => 'nullable|exists:supplier,id',
-            'jumlah' => 'required|numeric|min:0.01',
-            'harga_satuan' => 'required|numeric|min:0',
-            'tanggal' => 'required|date',
-            'no_faktur' => 'nullable|string|max:100',
-            'keterangan' => 'nullable|string',
+        $request->validate([
+            'tanggal'       => 'required|date',
+            'supplier_id'   => 'nullable|exists:supplier,id',
+            'no_faktur'     => 'nullable|string|max:100',
+            'keterangan'    => 'nullable|string',
+            'barang_id'     => 'required|array|min:1',
+            'barang_id.*'   => 'required|exists:barang,id',
+            'jumlah.*'      => 'required|numeric|min:0.01',
+            'harga_satuan.*'=> 'required|numeric|min:0',
         ]);
 
-        DB::transaction(function() use ($validated) {
-            $barang = Barang::lockForUpdate()->find($validated['barang_id']);
-            $stokLama = $barang->stok;
-            $stokBaru = $stokLama + $validated['jumlah'];
+        $count = count($request->barang_id);
+        DB::transaction(function() use ($request) {
+            foreach ($request->barang_id as $i => $barangId) {
+                $barang = Barang::lockForUpdate()->find($barangId);
+                $jumlah = $request->jumlah[$i];
+                $hargaSatuan = $request->harga_satuan[$i];
+                $stokLama = $barang->stok;
+                $stokBaru = $stokLama + $jumlah;
 
-            $validated['nomor_transaksi'] = StokMasuk::generateNomor();
-            $validated['total_harga'] = $validated['jumlah'] * $validated['harga_satuan'];
-            $validated['user_id'] = auth()->id();
+                $masuk = StokMasuk::create([
+                    'barang_id'        => $barangId,
+                    'supplier_id'      => $request->supplier_id,
+                    'jumlah'           => $jumlah,
+                    'harga_satuan'     => $hargaSatuan,
+                    'total_harga'      => $jumlah * $hargaSatuan,
+                    'tanggal'          => $request->tanggal,
+                    'no_faktur'        => $request->no_faktur,
+                    'keterangan'       => $request->keterangan,
+                    'nomor_transaksi'  => StokMasuk::generateNomor(),
+                    'user_id'          => auth()->id(),
+                ]);
 
-            $masuk = StokMasuk::create($validated);
-            $barang->update(['stok' => $stokBaru]);
+                $barang->update(['stok' => $stokBaru]);
 
-            MutasiStok::create([
-                'barang_id' => $barang->id,
-                'user_id' => auth()->id(),
-                'tipe' => 'masuk',
-                'jumlah' => $validated['jumlah'],
-                'stok_sebelum' => $stokLama,
-                'stok_sesudah' => $stokBaru,
-                'referensi' => $masuk->nomor_transaksi,
-                'keterangan' => 'Stok masuk: ' . ($validated['keterangan'] ?? ''),
-            ]);
+                MutasiStok::create([
+                    'barang_id'    => $barang->id,
+                    'user_id'      => auth()->id(),
+                    'tipe'         => 'masuk',
+                    'jumlah'       => $jumlah,
+                    'stok_sebelum' => $stokLama,
+                    'stok_sesudah' => $stokBaru,
+                    'referensi'    => $masuk->nomor_transaksi,
+                    'keterangan'   => 'Stok masuk: ' . ($request->keterangan ?? ''),
+                ]);
 
-            ActivityLog::catat('Stok Masuk', $barang, ['stok' => $stokLama], ['stok' => $stokBaru]);
+                ActivityLog::catat('Stok Masuk', $barang, ['stok' => $stokLama], ['stok' => $stokBaru]);
+            }
         });
 
-        return redirect()->back()->with('success', 'Stok masuk berhasil dicatat.');
+        return redirect()->back()->with('success', $count . ' item stok masuk berhasil dicatat.');
     }
 
     public function destroy(StokMasuk $stokMasuk): RedirectResponse {

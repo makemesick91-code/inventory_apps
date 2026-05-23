@@ -160,9 +160,9 @@
     @endif
 </div>
 
-<!-- Modal Tambah Stok Keluar -->
+<!-- Modal Tambah Stok Keluar (multi-item) -->
 <div class="modal fade" id="modalTambah" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header" style="background:linear-gradient(135deg,#e0a800,#FFC107);">
                 <h5 class="modal-title text-dark fw-bold">
@@ -170,70 +170,69 @@
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ route('stok-keluar.store') }}" method="POST">
+            <form action="{{ route('stok-keluar.store') }}" method="POST" id="formStokKeluar">
                 @csrf
                 <div class="modal-body">
-                    <div class="row g-3">
+                    <!-- Shared fields -->
+                    <div class="row g-2 mb-3 pb-3 border-bottom">
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold small">Tanggal <span class="text-danger">*</span></label>
+                            <input type="date" name="tanggal" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold small">Tujuan</label>
+                            <input type="text" name="tujuan" class="form-control form-control-sm" placeholder="mis: Pasien, Poliklinik A">
+                        </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Cabang</label>
-                            <select id="skCabangFilter" class="form-select" onchange="skFilterCabang(this.value)">
+                            <label class="form-label fw-semibold small">Keterangan</label>
+                            <input type="text" name="keterangan" class="form-control form-control-sm" placeholder="Opsional">
+                        </div>
+                    </div>
+                    <!-- Filter pencarian barang -->
+                    <div class="row g-2 mb-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small"><i class="fas fa-filter me-1 text-muted"></i>Filter Pencarian Barang</label>
+                            <select id="skCabangFilter" class="form-select form-select-sm" onchange="skFilterCabang(this.value)">
                                 <option value="">-- Semua Cabang --</option>
                                 @foreach($cabang as $c)
                                     <option value="{{ $c->id }}">{{ $c->nama }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Ruang Dental</label>
-                            <select id="skRuangDentalFilter" class="form-select" onchange="skResetBarang()">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">&nbsp;</label>
+                            <select id="skRuangFilter" class="form-select form-select-sm">
                                 <option value="">-- Semua Ruang --</option>
                                 @foreach($ruangDental as $r)
-                                    <option value="{{ $r->id }}" data-cabang="{{ $r->cabang_id }}">
-                                        {{ $r->cabang?->nama }} - {{ $r->nama }}
-                                    </option>
+                                    <option value="{{ $r->id }}" data-cabang="{{ $r->cabang_id }}">{{ $r->cabang?->nama }} - {{ $r->nama }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-12">
-                            <label class="form-label fw-semibold small">Barang <span class="text-danger">*</span></label>
-                            <input type="hidden" name="barang_id" id="skBarangId" required>
-                            <div class="position-relative">
-                                <input type="text" id="skBarangSearch" class="form-control"
-                                       placeholder="Ketik nama atau kode barang..." autocomplete="off">
-                                <div id="skBarangDropdown" class="dropdown-menu w-100 shadow-sm p-0"
-                                     style="display:none;max-height:220px;overflow-y:auto;position:absolute;z-index:1055;top:100%;left:0;border-radius:0 0 6px 6px"></div>
-                            </div>
-                            <div id="stokAvailable" class="mt-2 d-none">
-                                <div class="alert alert-info py-2 mb-0 small">
-                                    <i class="fas fa-info-circle me-1"></i>
-                                    Stok tersedia: <strong id="stokValue">0</strong> <span id="satuanValue"></span>
-                                </div>
-                            </div>
+                        <div class="col-md-4 d-flex justify-content-end">
+                            <button type="button" class="btn btn-sm btn-outline-warning" onclick="skAddRow()">
+                                <i class="fas fa-plus me-1"></i>Tambah Baris
+                            </button>
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small">Jumlah <span class="text-danger">*</span></label>
-                            <input type="number" name="jumlah" id="jumlahKeluar" class="form-control"
-                                   step="0.01" min="0.01" placeholder="0.00" required
-                                   oninput="checkStok(this)">
-                            <div id="stokWarning" class="form-text text-danger d-none">
-                                <i class="fas fa-exclamation-triangle"></i> Jumlah melebihi stok tersedia!
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small">Tanggal <span class="text-danger">*</span></label>
-                            <input type="date" name="tanggal" class="form-control"
-                                   value="{{ date('Y-m-d') }}" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small">Tujuan</label>
-                            <input type="text" name="tujuan" class="form-control"
-                                   placeholder="mis: Pasien, Poliklinik A">
-                        </div>
-                        <div class="col-md-12">
-                            <label class="form-label fw-semibold small">Keterangan</label>
-                            <textarea name="keterangan" class="form-control" rows="2"
-                                      placeholder="Keterangan pengeluaran barang (opsional)"></textarea>
-                        </div>
+                    </div>
+                    <!-- Items table -->
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-1" style="min-width:600px;font-size:0.82rem">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="36" class="text-center">No</th>
+                                    <th style="min-width:260px">Barang <span class="text-danger">*</span></th>
+                                    <th style="min-width:130px">Stok Tersedia</th>
+                                    <th style="min-width:120px">Jumlah <span class="text-danger">*</span></th>
+                                    <th width="44" class="text-center"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="skItemsBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-1">
+                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="skAddRow()">
+                            <i class="fas fa-plus me-1"></i>Tambah Baris
+                        </button>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -250,115 +249,166 @@
 
 @push('scripts')
 <script>
-let skSearchTimer;
-let stokMax = 0;
+const skBarangCache = {};
+const skSearchTimers = {};
+const skStokMax = {};
+let skRowCount = 0;
 
 function skFilterCabang(cabangId) {
-    const rd = document.getElementById('skRuangDentalFilter');
+    const rd = document.getElementById('skRuangFilter');
     Array.from(rd.options).forEach(opt => {
         if (!opt.value) return;
         opt.style.display = (!cabangId || opt.dataset.cabang === cabangId) ? '' : 'none';
     });
     rd.value = '';
-    skResetBarang();
 }
 
-function skResetBarang() {
-    document.getElementById('skBarangId').value = '';
-    document.getElementById('skBarangSearch').value = '';
-    document.getElementById('skBarangDropdown').style.display = 'none';
-    document.getElementById('stokAvailable').classList.add('d-none');
-    stokMax = 0;
-}
+function skAddRow() {
+    skRowCount++;
+    const n = skRowCount;
+    const tr = document.createElement('tr');
+    tr.id = `sk-row-${n}`;
+    tr.innerHTML = `
+        <td class="text-center text-muted align-middle sk-no">${n}</td>
+        <td class="position-relative">
+            <input type="hidden" name="barang_id[]" id="sk-bid-${n}">
+            <input type="text" id="sk-bsearch-${n}" class="form-control form-control-sm"
+                   placeholder="Cari barang..." autocomplete="off">
+            <div id="sk-bdd-${n}" class="dropdown-menu w-100 shadow-sm p-0"
+                 style="display:none;max-height:200px;overflow-y:auto;position:absolute;z-index:1060;top:100%;left:0;border-radius:0 0 6px 6px;min-width:300px"></div>
+        </td>
+        <td class="align-middle" id="sk-stok-${n}">
+            <span class="text-muted small">-</span>
+        </td>
+        <td>
+            <input type="number" name="jumlah[]" id="sk-jml-${n}" class="form-control form-control-sm"
+                   step="0.01" min="0.01" placeholder="0.00" required oninput="skCheckStok(${n})">
+            <div class="form-text text-danger d-none" id="sk-warn-${n}" style="font-size:0.7rem">
+                <i class="fas fa-exclamation-triangle"></i> Melebihi stok!
+            </div>
+        </td>
+        <td class="text-center align-middle">
+            <button type="button" class="btn btn-xs btn-outline-danger" onclick="skRemoveRow(${n})">
+                <i class="fas fa-times"></i>
+            </button>
+        </td>
+    `;
+    document.getElementById('skItemsBody').appendChild(tr);
 
-document.getElementById('skBarangSearch').addEventListener('input', function() {
-    clearTimeout(skSearchTimer);
-    const q = this.value.trim();
-    const dd = document.getElementById('skBarangDropdown');
-    if (q.length < 2) { dd.style.display = 'none'; return; }
-    skSearchTimer = setTimeout(() => {
-        const rdId = document.getElementById('skRuangDentalFilter').value;
-        const cabId = document.getElementById('skCabangFilter').value;
-        let url = `/barang/search?q=${encodeURIComponent(q)}`;
-        if (rdId) url += `&ruang_dental_id=${rdId}`;
-        else if (cabId) url += `&cabang_id=${cabId}`;
-        fetch(url)
-            .then(r => r.json())
-            .then(data => {
+    const searchInput = document.getElementById(`sk-bsearch-${n}`);
+    searchInput.addEventListener('input', function() {
+        const q = this.value.trim();
+        const dd = document.getElementById(`sk-bdd-${n}`);
+        clearTimeout(skSearchTimers[n]);
+        if (q.length < 2) { dd.style.display = 'none'; return; }
+        skSearchTimers[n] = setTimeout(() => {
+            const rdId = document.getElementById('skRuangFilter').value;
+            const cabId = document.getElementById('skCabangFilter').value;
+            let url = `/barang/search?q=${encodeURIComponent(q)}`;
+            if (rdId) url += `&ruang_dental_id=${rdId}`;
+            else if (cabId) url += `&cabang_id=${cabId}`;
+            fetch(url).then(r => r.json()).then(data => {
                 const filtered = data.filter(b => parseFloat(b.stok) > 0);
+                skBarangCache[n] = {};
+                filtered.forEach(b => { skBarangCache[n][b.id] = b; });
                 if (!filtered.length) {
-                    dd.innerHTML = '<div class="dropdown-item text-muted py-2">Barang tidak ditemukan atau stok habis</div>';
+                    dd.innerHTML = '<div class="dropdown-item text-muted py-2 small">Barang tidak ditemukan atau stok habis</div>';
                 } else {
                     dd.innerHTML = filtered.map(b => {
+                        const satuan = b.satuan?.singkatan || '';
                         const stokNum = parseFloat(b.stok);
-                        const satuan = b.satuan ? b.satuan.singkatan : '';
-                        const stokClass = stokNum <= parseFloat(b.stok_minimum || 0) && stokNum > 0
-                            ? 'text-warning' : 'text-success';
-                        const ruang = b.ruang_dental ? b.ruang_dental.nama : '';
-                        const cab = b.ruang_dental && b.ruang_dental.cabang ? b.ruang_dental.cabang.nama : '';
+                        const stokClass = stokNum <= parseFloat(b.stok_minimum || 0) ? 'text-warning' : 'text-success';
+                        const ruang = b.ruang_dental?.nama || '';
+                        const cab = b.ruang_dental?.cabang?.nama || '';
                         const lokasi = cab && ruang ? `${cab} › ${ruang}` : (ruang || cab || '');
-                        return `<a href="#" class="dropdown-item py-2 border-bottom"
-                                   data-id="${b.id}"
-                                   data-stok="${b.stok}"
-                                   data-satuan="${satuan}"
-                                   data-label="${b.nama} (${b.kode})">
-                            <div class="fw-semibold" style="font-size:0.85rem">${b.nama}</div>
-                            <div class="d-flex flex-wrap gap-2 align-items-center" style="font-size:0.75rem;color:#6c757d">
+                        return `<a href="#" class="dropdown-item py-2 border-bottom" data-row="${n}" data-bid="${b.id}">
+                            <div class="fw-semibold" style="font-size:0.82rem">${b.nama}</div>
+                            <div class="d-flex flex-wrap gap-1" style="font-size:0.72rem;color:#6c757d">
                                 <span>${b.kode}</span>
                                 <span class="badge bg-light border ${stokClass}">Stok: ${stokNum.toFixed(2)} ${satuan}</span>
-                                ${lokasi ? `<span class="badge" style="background:#e8f5ee;color:#1e6b3e"><i class="fas fa-map-marker-alt me-1"></i>${lokasi}</span>` : ''}
+                                ${lokasi ? `<span class="badge" style="background:#e8f5ee;color:#1e6b3e">${lokasi}</span>` : ''}
                             </div>
                         </a>`;
                     }).join('');
                 }
                 dd.style.display = 'block';
             });
-    }, 300);
-});
+        }, 300);
+    });
+    searchInput.focus();
+}
 
-document.getElementById('skBarangDropdown').addEventListener('click', function(e) {
-    const item = e.target.closest('[data-id]');
+function skRemoveRow(n) {
+    document.getElementById(`sk-row-${n}`)?.remove();
+    document.querySelectorAll('#skItemsBody tr .sk-no').forEach((el, i) => el.textContent = i + 1);
+}
+
+function skCheckStok(n) {
+    const jml = parseFloat(document.getElementById(`sk-jml-${n}`)?.value) || 0;
+    const max = skStokMax[n] || 0;
+    const warn = document.getElementById(`sk-warn-${n}`);
+    const inp = document.getElementById(`sk-jml-${n}`);
+    if (max > 0 && jml > max) {
+        warn?.classList.remove('d-none');
+        inp?.classList.add('border-danger');
+    } else {
+        warn?.classList.add('d-none');
+        inp?.classList.remove('border-danger');
+    }
+}
+
+document.getElementById('modalTambah').addEventListener('click', function(e) {
+    const item = e.target.closest('[data-bid]');
     if (!item) return;
     e.preventDefault();
-    document.getElementById('skBarangId').value = item.dataset.id;
-    document.getElementById('skBarangSearch').value = item.dataset.label;
-    this.style.display = 'none';
-    stokMax = parseFloat(item.dataset.stok);
-    const satuan = item.dataset.satuan;
-    document.getElementById('stokAvailable').classList.remove('d-none');
-    document.getElementById('stokValue').textContent = stokMax.toFixed(2);
-    document.getElementById('satuanValue').textContent = satuan;
-    checkStok(document.getElementById('jumlahKeluar'));
+    const n = item.dataset.row;
+    const cache = skBarangCache[n] || {};
+    const b = cache[item.dataset.bid];
+    if (!b) return;
+    document.getElementById(`sk-bid-${n}`).value = b.id;
+    document.getElementById(`sk-bsearch-${n}`).value = `${b.nama} (${b.kode})`;
+    document.getElementById(`sk-bdd-${n}`).style.display = 'none';
+    const satuan = b.satuan?.singkatan || '';
+    const stokNum = parseFloat(b.stok);
+    const stokClass = stokNum <= 0 ? 'text-danger' : (stokNum <= parseFloat(b.stok_minimum || 0) ? 'text-warning fw-bold' : 'text-success fw-bold');
+    document.getElementById(`sk-stok-${n}`).innerHTML =
+        `<span class="${stokClass}" style="font-size:0.82rem">${stokNum.toFixed(2)} ${satuan}</span>`;
+    skStokMax[n] = stokNum;
+    skCheckStok(n);
 });
 
 document.addEventListener('click', function(e) {
-    if (!e.target.closest('#skBarangSearch') && !e.target.closest('#skBarangDropdown'))
-        document.getElementById('skBarangDropdown').style.display = 'none';
+    if (!e.target.closest('[id^="sk-bsearch-"]') && !e.target.closest('[id^="sk-bdd-"]')) {
+        document.querySelectorAll('[id^="sk-bdd-"]').forEach(dd => dd.style.display = 'none');
+    }
 });
 
 document.getElementById('modalTambah').addEventListener('hidden.bs.modal', function() {
-    document.getElementById('skBarangId').value = '';
-    document.getElementById('skBarangSearch').value = '';
-    document.getElementById('skBarangDropdown').style.display = 'none';
-    document.getElementById('stokAvailable').classList.add('d-none');
-    stokMax = 0;
-    document.getElementById('jumlahKeluar').value = '';
-    document.getElementById('stokWarning').classList.add('d-none');
+    document.getElementById('skItemsBody').innerHTML = '';
+    skRowCount = 0;
     document.getElementById('skCabangFilter').value = '';
-    document.getElementById('skRuangDentalFilter').value = '';
+    document.getElementById('skRuangFilter').value = '';
     skFilterCabang('');
+    skAddRow();
 });
 
-function checkStok(input) {
-    const val = parseFloat(input.value) || 0;
-    const warn = document.getElementById('stokWarning');
-    if (stokMax > 0 && val > stokMax) {
-        warn.classList.remove('d-none');
-        input.classList.add('border-danger');
-    } else {
-        warn.classList.add('d-none');
-        input.classList.remove('border-danger');
+document.getElementById('formStokKeluar').addEventListener('submit', function(e) {
+    const ids = document.querySelectorAll('[name="barang_id[]"]');
+    const filled = Array.from(ids).filter(i => i.value);
+    if (!filled.length) {
+        e.preventDefault();
+        alert('Pilih minimal 1 barang terlebih dahulu.');
+        return;
     }
-}
+    const empty = Array.from(ids).some(i => !i.value);
+    if (empty) {
+        e.preventDefault();
+        alert('Ada baris barang yang belum dipilih. Lengkapi atau hapus baris kosong terlebih dahulu.');
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    skAddRow();
+});
 </script>
 @endpush

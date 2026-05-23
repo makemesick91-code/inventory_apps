@@ -43,38 +43,45 @@ class BarangController extends Controller {
         $kategori = KategoriBarang::where('is_active', true)->get();
         $satuan = Satuan::all();
         $supplier = Supplier::where('is_active', true)->get();
-        $cabang = Cabang::where('is_active', true)->with(['ruangDental' => fn($q) => $q->where('is_active', true)])->orderBy('nama')->get();
-        return view('barang.create', compact('kategori', 'satuan', 'supplier', 'cabang'));
+        $cabang = Cabang::where('is_active', true)->orderBy('nama')->get();
+        $ruangDental = RuangDental::with('cabang')->where('is_active', true)->orderBy('nama')->get();
+        return view('barang.create', compact('kategori', 'satuan', 'supplier', 'cabang', 'ruangDental'));
     }
 
     public function store(Request $request): RedirectResponse {
-        $validated = $request->validate([
-            'nama' => 'required|string|max:255',
-            'kategori_id' => 'required|exists:kategori_barang,id',
-            'satuan_id' => 'required|exists:satuan,id',
-            'supplier_id' => 'nullable|exists:supplier,id',
-            'ruang_dental_id' => 'nullable|exists:ruang_dental,id',
-            'deskripsi' => 'nullable|string',
-            'stok' => 'required|numeric|min:0',
-            'stok_minimum' => 'required|numeric|min:0',
-            'harga_beli' => 'required|numeric|min:0',
-            'harga_jual' => 'required|numeric|min:0',
-            'lokasi_rak' => 'nullable|string|max:50',
-            'tanggal_kadaluarsa' => 'nullable|date',
-            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        $request->validate([
+            'nama'                => 'required|array|min:1',
+            'nama.*'              => 'required|string|max:255',
+            'kategori_id.*'       => 'required|exists:kategori_barang,id',
+            'satuan_id.*'         => 'required|exists:satuan,id',
+            'supplier_id.*'       => 'nullable|exists:supplier,id',
+            'ruang_dental_id.*'   => 'nullable|exists:ruang_dental,id',
+            'stok.*'              => 'required|numeric|min:0',
+            'stok_minimum.*'      => 'required|numeric|min:0',
+            'harga_beli.*'        => 'required|numeric|min:0',
+            'harga_jual.*'        => 'required|numeric|min:0',
         ]);
 
-        $validated['kode'] = Barang::generateKode();
-        $validated['barcode'] = $validated['kode'];
-
-        if ($request->hasFile('foto')) {
-            $validated['foto'] = $request->file('foto')->store('barang', 'public');
+        $count = count($request->nama);
+        for ($i = 0; $i < $count; $i++) {
+            $kode = Barang::generateKode();
+            $barang = Barang::create([
+                'kode'            => $kode,
+                'barcode'         => $kode,
+                'nama'            => $request->nama[$i],
+                'kategori_id'     => $request->kategori_id[$i],
+                'satuan_id'       => $request->satuan_id[$i],
+                'supplier_id'     => $request->supplier_id[$i] ?? null,
+                'ruang_dental_id' => $request->ruang_dental_id[$i] ?? null,
+                'stok'            => $request->stok[$i],
+                'stok_minimum'    => $request->stok_minimum[$i],
+                'harga_beli'      => $request->harga_beli[$i],
+                'harga_jual'      => $request->harga_jual[$i],
+            ]);
+            ActivityLog::catat('Tambah Barang', $barang, [], $barang->toArray());
         }
 
-        $barang = Barang::create($validated);
-        ActivityLog::catat('Tambah Barang', $barang, [], $barang->toArray());
-
-        return redirect()->route('barang.index')->with('success', 'Barang berhasil ditambahkan.');
+        return redirect()->route('barang.index')->with('success', $count . ' barang berhasil ditambahkan.');
     }
 
     public function show(Barang $barang): View {
